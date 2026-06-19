@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Master Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 20px;
+            transition: .4s;
+        }
+
+        body.dark {
+            background: linear-gradient(135deg, #111827, #1f2937);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+        }
+
+        .card {
+            display: none;
+            background: rgba(255,255,255,.15);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: 0 10px 30px rgba(0,0,0,.3);
+            color: #fff;
+            animation: fade .4s ease;
+        }
+
+        .card.active {
+            display: block;
+        }
+
+        @keyframes fade {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        h2 {
+            margin: 25px 0;
+        }
+
+        p {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: .3s;
+        }
+
+        #startBtn, #restartBtn, #nextBtn {
+            background: #00c853;
+            color: white;
+        }
+
+        button:hover {
+            transform: scale(1.03);
+        }
+
+        .answers {
+            display: grid;
+            gap: 15px;
+        }
+
+        .answer-btn {
+            background: white;
+            color: #222;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: left;
+            font-size: 16px;
+        }
+
+        .answer-btn:hover {
+            background: #e3f2fd;
+        }
+
+        .correct {
+            background: #2ecc71 !important;
+            color: white;
+        }
+
+        .wrong {
+            background: #e74c3c !important;
+            color: white;
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .timer {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .progress-container {
+            width: 75%;
+            height: 10px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #progressBar {
+            width: 0%;
+            height: 100%;
+            background: #00e676;
+            transition: .3s;
+        }
+
+        .question-number {
+            margin-bottom: 15px;
+            font-size: 15px;
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .theme-toggle button {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: white;
+            color: #222;
+            font-size: 20px;
+            border: none;
+            cursor: pointer;
+        }
+
+        body.dark .card {
+            background: rgba(0,0,0,.35);
+        }
+
+        body.dark .answer-btn {
+            background: #374151;
+            color: white;
+        }
+
+        body.dark .theme-toggle button {
+            background: #222;
+            color: white;
+        }
+
+        @media (max-width: 600px) {
+            .card { padding: 22px; }
+            h1 { font-size: 28px; }
+            h2 { font-size: 20px; }
+            .top { flex-direction: column; gap: 15px; }
+            .progress-container { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="theme-toggle">
+    <button id="themeBtn">
+        <i class="fa-solid fa-moon"></i>
+    </button>
+</div>
+
+<div class="container">
+
+    <!-- Start Screen -->
+    <div id="startScreen" class="card active">
+        <h1>Quiz Master Pro</h1>
+        <p>Test your knowledge with an interactive quiz.</p>
+        <button id="startBtn">Start Quiz</button>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quizScreen" class="card">
+        <div class="top">
+            <div class="progress-container">
+                <div id="progressBar"></div>
+            </div>
+            <div class="timer">
+                ⏳ <span id="timer">15</span>s
+            </div>
+        </div>
+
+        <div class="question-number">
+            Question <span id="currentQuestion">1</span> / <span id="totalQuestions">10</span>
+        </div>
+
+        <h2 id="question">Question comes here</h2>
+
+        <div id="answerButtons" class="answers"></div>
+
+        <button id="nextBtn">Next Question</button>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="resultScreen" class="card">
+        <h1>Quiz Completed 🎉</h1>
+        <h2 id="scoreText">Score : 0 / 10</h2>
+        <p id="percentage">Percentage : 0%</p>
+        <p id="highScore">High Score : 0</p>
+        <button id="restartBtn">Play Again</button>
+    </div>
+
+</div>
+
+<script>
+    const questions = [
+        { question: "Which language is used for web styling?", answers: ["HTML", "CSS", "Java", "Python"], correct: 1 },
+        { question: "Which tag is used for JavaScript?", answers: ["<css>", "<script>", "<js>", "<java>"], correct: 1 },
+        { question: "HTML stands for?", answers: ["Hyper Text Markup Language", "High Text Machine Language", "Home Tool Markup Language", "Hyperlinks Text Mark"], correct: 0 },
+        { question: "Which company developed Java?", answers: ["Google", "Sun Microsystems", "Microsoft", "Apple"], correct: 1 },
+        { question: "Which symbol is used for comments in JavaScript?", answers: ["//", "<!-- -->", "##", "**"], correct: 0 },
+        { question: "Which CSS property changes text color?", answers: ["font-color", "text-color", "color", "background"], correct: 2 },
+        { question: "Which keyword declares a variable?", answers: ["var", "int", "string", "define"], correct: 0 },
+        { question: "Which HTML tag displays an image?", answers: ["<img>", "<image>", "<pic>", "<photo>"], correct: 0 },
+        { question: "JavaScript is a?", answers: ["Programming Language", "Database", "Browser", "OS"], correct: 0 },
+        { question: "Which method prints output in console?", answers: ["print()", "console.log()", "echo()", "display()"], correct: 1 }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let time = 15;
+    let timer;
+
+    const startScreen = document.getElementById("startScreen");
+    const quizScreen = document.getElementById("quizScreen");
+    const resultScreen = document.getElementById("resultScreen");
+
+    const questionEl = document.getElementById("question");
+    const answerButtons = document.getElementById("answerButtons");
+    const timerText = document.getElementById("timer");
+    const progressBar = document.getElementById("progressBar");
+    const currentQEl = document.getElementById("currentQuestion");
+    const totalQEl = document.getElementById("totalQuestions");
+
+    totalQEl.innerHTML = questions.length;
+
+    // Start Quiz
+    document.getElementById("startBtn").onclick = () => {
+        startScreen.classList.remove("active");
+        quizScreen.classList.add("active");
+        showQuestion();
+    };
+
+    function showQuestion() {
+        clearInterval(timer);
+        time = 15;
+        timerText.innerHTML = time;
+
+        timer = setInterval(() => {
+            time--;
+            timerText.innerHTML = time;
+            if (time <= 0) {
+                clearInterval(timer);
+                nextQuestion();
+            }
+        }, 1000);
+
+        const q = questions[currentQuestion];
+        currentQEl.innerHTML = currentQuestion + 1;
+        questionEl.innerHTML = q.question;
+
+        answerButtons.innerHTML = "";
+        progressBar.style.width = ((currentQuestion) / questions.length) * 100 + "%";
+
+        q.answers.forEach((answer, index) => {
+            const btn = document.createElement("button");
+            btn.innerHTML = answer;
+            btn.classList.add("answer-btn");
+            btn.onclick = () => checkAnswer(index);
+            answerButtons.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(index) {
+        clearInterval(timer);
+        const buttons = document.querySelectorAll(".answer-btn");
+        buttons.forEach(btn => btn.disabled = true);
+
+        const correctIndex = questions[currentQuestion].correct;
+
+        if (index === correctIndex) {
+            buttons[index].classList.add("correct");
+            score++;
+        } else {
+            buttons[index].classList.add("wrong");
+            buttons[correctIndex].classList.add("correct");
+        }
+    }
+
+    function nextQuestion() {
+        currentQuestion++;
+        if (currentQuestion < questions.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    document.getElementById("nextBtn").onclick = nextQuestion;
+
+    function showResult() {
+        quizScreen.classList.remove("active");
+        resultScreen.classList.add("active");
+
+        document.getElementById("scoreText").innerHTML = `Score : ${score} / ${questions.length}`;
+
+        const percent = Math.round((score / questions.length) * 100);
+        document.getElementById("percentage").innerHTML = `Percentage : ${percent}%`;
+
+        let high = localStorage.getItem("highScore") || 0;
+        if (score > high) {
+            high = score;
+            localStorage.setItem("highScore", high);
+        }
+        document.getElementById("highScore").innerHTML = `High Score : ${high}`;
+    }
+
+    // Restart
+    document.getElementById("restartBtn").onclick = () => {
+        currentQuestion = 0;
+        score = 0;
+        resultScreen.classList.remove("active");
+        startScreen.classList.add("active");
+    };
+
+    // Theme Toggle
+    document.getElementById("themeBtn").onclick = () => {
+        document.body.classList.toggle("dark");
+        const icon = document.querySelector("#themeBtn i");
+        icon.classList.toggle("fa-moon");
+        icon.classList.toggle("fa-sun");
+    };
+</script>
+
+</body>
+</html>
